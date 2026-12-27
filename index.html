@@ -38,12 +38,15 @@ button:active{filter:brightness(1.3)}
 #del,#plsongs button,#exit{background:#b3362d}
 #join,#repeat{background:#6b46a8}
 #small,#big,#prev,#next{background:#1d5fa8}
+#inv{background:#8a2f6b}
 #rich{background:#8a2f6b}
 #plplay{background:#a34f00}
 nav #down{background:#a34f00}nav #up{background:#0b6e75}
 pre b{cursor:pointer}
-#dia{position:fixed;inset:0;z-index:5;background:var(--card);text-align:center;padding-top:60px}
+#dia{position:fixed;inset:0;z-index:5;background:var(--card);text-align:center;padding:40px 0;overflow:auto}
 #dia[hidden]{display:none!important}
+#dia h2{margin:8px}
+#dia svg{display:block;margin:auto}
 #dia svg text{stroke:none;font-size:18px;text-anchor:middle}
 </style>
 </head>
@@ -60,7 +63,7 @@ pre b{cursor:pointer}
 <select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select>
 <button id="small">A−</button><button id="big">A+</button>
 </div>
-<div class="row"><button id="rich">Sofisticar: desligado</button></div>
+<div class="row"><button id="rich">Sofisticar: desligado</button><button id="inv">Inversões: desligadas</button></div>
 <pre id="out"></pre>
 <h2>Playlists</h2>
 <div class="row"><input id="plname" placeholder="Nome da nova playlist"><button id="plnew">Criar</button></div>
@@ -124,6 +127,7 @@ function line(l){
       ch=trans(p[1]);
       const suf=rich(ci++);
       if(suf!==null){const q=parts(ch);ch=q.r+suf+q.b}
+      ch+=inversion(ci-1);
     }
     const txt=p?p[0]+ch+p[2]:m[0];
     const pad=Math.max(m.index-len,len?1:0);
@@ -321,18 +325,34 @@ function shape(ch){
     const c=SH[q].map((s,i)=>{if(!s)return null;let p=(pc-[4,9][i]+12)%12;if(p+Math.min(...s.filter(n=>n!==X))<0)p+=12;return {p,s}}).filter(Boolean).sort((a,b)=>a.p-b.p)[0];
     f=c.s.map(n=>n===X?-1:n+c.p);
   }
-  return {f,exact,bass};
+  let shown=false;
+  if(bass){
+    const pc=n=>(base[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+12)%12;
+    const v=voicing(pc(root),q,pc(bass));
+    if(v){f=v;shown=true}
+  }
+  return {f,exact,bass:shown?'':bass};
 }
-function diagram(ch){
-  const {f,exact,bass}=shape(ch);
+const ABERTOS={G:['G','320033'],C:['C(add9)','x32033'],A:['Asus2','x02200'],E:['E(add9)','024100'],F:['F7M','xx3210'],B:['B4','x24400'],
+Em:['Em7','022033'],Am:['Am7','x02013'],Bm:['Bm7','x20202'],'F#m':['F#m7(11)','244200'],'C#m':['C#m7','x46600']};
+function braco(f,w){
   const used=f.filter(n=>n>0),start=Math.max(...used)<=4?1:Math.min(...used);
   let g='';
   for(let i=0;i<6;i++)g+=`<path d="M${30+i*28} 40V190M30 ${40+i*30}H170"/>`;
   f.forEach((n,i)=>{const x=30+i*28;
     g+=n<0?`<text x="${x}" y="30">×</text>`:n===0?`<text x="${x}" y="30">○</text>`:`<circle cx="${x}" cy="${55+(n-start)*30}" r="10"/>`;
   });
-  return `<h2>${ch}</h2><svg viewBox="0 0 200 200" width="240" stroke="currentColor" fill="currentColor"><g>${g}</g><text x="10" y="60">${start>1?start+'ª':''}</text></svg>`
-    +(exact?'':'<p>Forma simplificada</p>')+(bass?`<p>Baixo em ${bass} não mostrado</p>`:'')+'<p>Toque para fechar</p>';
+  return `<svg viewBox="0 0 200 200" width="${w}" stroke="currentColor" fill="currentColor"><g>${g}</g><text x="10" y="60">${start>1?start+'ª':''}</text></svg>`;
+}
+function diagram(ch){
+  const {f,exact,bass}=shape(ch),p=parts(ch);
+  const m=/^m(7)?(\(9\))?$/.test(p.s),maj=/^(7M)?(\(9\))?$/.test(p.s);
+  const key=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][p.pc]+(m?'m':'');
+  const a=!p.b&&(m||maj)&&ABERTOS[key];
+  return `<h2>${ch}</h2>${braco(f,240)}`
+    +(exact?'':'<p>Forma simplificada</p>')+(bass?`<p>Baixo em ${bass} não mostrado</p>`:'')
+    +(a?`<h2>Aberto: ${a[0]}</h2>${braco([...a[1]].map(c=>c==='x'?-1:+c),200)}`:'')
+    +'<p>Toque para fechar</p>';
 }
 $('out').addEventListener('click',e=>{if(e.target.tagName==='B'){$('dia').innerHTML=diagram(e.target.textContent);$('dia').hidden=false}});
 $('dia').onclick=()=>$('dia').hidden=true;
@@ -369,6 +389,50 @@ function zoom(d){
   draw();
 }
 $('pbig').onclick=()=>zoom(2);$('psmall').onclick=()=>zoom(-2);
+let inv=false;
+function inversion(i){
+  if(!inv||i<1||!chords[i+1])return '';
+  const c=parts(chords[i]);
+  if(c.b||!/^(|m|7|m7|7M)$/.test(c.s))return '';
+  const low=x=>{const p=parts(x);return p.b?parts(p.b.slice(1)).pc:p.pc};
+  const prev=low(chords[i-1]),next=low(chords[i+1]);
+  const gap=(a,b)=>((b-a+18)%12)-6;
+  for(const iv of [/^m(?!aj)/.test(c.s)?3:4,7]){
+    const n=(c.pc+iv)%12,a=gap(prev,n),b=gap(n,next);
+    if(a*b>0&&Math.abs(a)<3&&Math.abs(b)<3)return '/'+trans((/b|^F$/.test(c.r)?F:S)[n]);
+  }
+  return '';
+}
+const IV={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],'7M':[0,4,7,11],4:[0,5,7],'79':[0,4,10,2],'7M9':[0,4,11,2],m79:[0,3,10,2]};
+function voicing(rootPc,q,bassPc){
+  if(!IV[q])return null;
+  const tones=IV[q].map(v=>(rootPc+v)%12),need=tones.filter(t=>IV[q].length<4||t!==(rootPc+7)%12);
+  const open=[4,9,2,7,11,4];
+  let best=null,score=1e9;
+  for(let s=0;s<3;s++){
+    const bf=(bassPc-open[s]+12)%12,lo=Math.max(1,bf-2);
+    const go=(f,i)=>{
+      if(i<6){
+        go([...f,-1],i+1);
+        for(const n of [0,lo,lo+1,lo+2,lo+3])if(tones.includes((open[i]+n)%12))go([...f,n],i+1);
+        return;
+      }
+      const sound=f.map((n,j)=>n<0?null:(open[j]+n)%12);
+      if(!need.every(t=>sound.includes(t)))return;
+      const used=f.filter(n=>n>0),min=Math.min(...used),max=Math.max(...used);
+      if(used.length&&max-min>3)return;
+      const fingers=used.filter(n=>n>min).length+(used.length?1:0);
+      if(fingers>4)return;
+      let gaps=0,last=s;
+      for(let j=s+1;j<6;j++)if(f[j]>=0){gaps+=j-last-1;last=j}
+      const v=f.filter(n=>n<0).length*4+gaps*5+fingers*2+(used.length?max:0)+s;
+      if(v<score){score=v;best=f}
+    };
+    go([...Array(s).fill(-1),bf],s+1);
+  }
+  return best;
+}
+$('inv').onclick=()=>{inv=!inv;$('inv').textContent='Inversões: '+(inv?'ligadas':'desligadas');draw()};
 </script>
 </body>
 </html>
