@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MudaTom</title>
+<link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MudaTom">
 <style>
@@ -57,6 +58,10 @@ nav #down{background:#a34f00}nav #up{background:#0b6e75}
 <div class="row"><select id="pls" aria-label="Playlists"></select></div>
 <div class="row"><button id="pladd">Adicionar música aberta</button><button id="plplay">Tocar playlist</button></div>
 <div id="plsongs"></div>
+<h2>Backup</h2>
+<div class="row"><button id="bkcopy">Copiar backup</button></div>
+<input id="bktext" placeholder="Cole aqui o backup para restaurar">
+<div class="row"><button id="bkload">Restaurar backup</button></div>
 <nav><button id="down" aria-label="Descer meio tom">−</button><output id="tone"></output><button id="up" aria-label="Subir meio tom">+</button></nav>
 <script>
 const $=id=>document.getElementById(id);
@@ -244,6 +249,18 @@ addEventListener('touchend',e=>{
 },{passive:true});
 drawPl();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('bkcopy').onclick=()=>{
+  const d=JSON.stringify({songs,pl});
+  const manual=()=>{$('bktext').value=d;$('bktext').select();alert('Copie o texto selecionado e cole no app Notas.')};
+  if(!navigator.clipboard)return manual();
+  navigator.clipboard.writeText(d).then(()=>alert('Backup copiado ('+Object.keys(songs).length+' músicas). Cole no app Notas.'),manual);
+};
+$('bkload').onclick=()=>{
+  let d;
+  try{d=JSON.parse($('bktext').value.trim());if(!d.songs||!d.pl)throw 0}catch(e){return alert('Backup inválido ou incompleto.')}
+  Object.assign(songs,d.songs);Object.assign(pl,d.pl);store();savePl();fill();drawPl();$('bktext').value='';
+  alert('Restaurado: '+Object.keys(d.songs).length+' músicas.');
+};
 </script>
 </body>
 </html>
