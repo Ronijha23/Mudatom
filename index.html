@@ -79,6 +79,8 @@ nav #down{background:#b85c00}nav #up{background:#178a4c}
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
 <details id="editor" open><summary>✎ Editar cifra</summary>
 <input id="title" placeholder="Nome da música">
+<div class="row"><button id="photo" style="background:#007d99;color:#fff;border:0">📷 Ler cifra de uma foto</button></div>
+<input id="pic" type="file" accept="image/*" hidden>
 <textarea id="src" placeholder="Cole aqui a cifra no tom original" spellcheck="false"></textarea>
 <div class="row"><button id="join">Juntar acordes</button><button id="repeat">Repetir acordes da 1ª parte</button></div>
 <div class="row"><button id="save">Salvar</button><button id="del" class="mini">Apagar</button></div>
@@ -519,6 +521,51 @@ $('plshare').onclick=()=>{
 };
 $('vin').onclick=()=>$('vin').remove();
 setTimeout(()=>$('vin')?.remove(),4600);
+function montar(lines){
+  const ls=lines.map(l=>l.words.filter(w=>w.text.trim())).filter(w=>w.length);
+  const isC=w=>w.every(x=>split(x.text));
+  const all=ls.flat(),cw=all.reduce((a,w)=>a+w.bbox.x1-w.bbox.x0,0)/Math.max(1,all.reduce((a,w)=>a+w.text.length,0));
+  const left=Math.min(...all.map(w=>w.bbox.x0));
+  return ls.map((ws,i)=>{
+    const ly=isC(ws)&&ls[i+1]&&!isC(ls[i+1])?ls[i+1]:null;
+    const spots=[];let at=0;
+    if(ly)for(const w of ly){spots.push({w,at});at+=w.text.length+1}
+    let out='';
+    for(const w of ws){
+      let col;
+      if(!isC(ws)){out+=(out?' ':'')+w.text;continue}
+      const x=w.bbox.x0;
+      if(ly){
+        const s=spots.filter(p=>p.w.bbox.x0<=x+cw/2).pop();
+        col=!s?0:x<=s.w.bbox.x1?s.at+Math.max(0,Math.round((x-s.w.bbox.x0)/(s.w.bbox.x1-s.w.bbox.x0)*s.w.text.length)):s.at+s.w.text.length+Math.round((x-s.w.bbox.x1)/cw);
+      }else col=Math.round((x-left)/cw);
+      out=out.padEnd(Math.max(col,out?out.length+1:0))+w.text;
+    }
+    return out;
+  }).join('\n');
+}
+async function lerFoto(file){
+  if(!file||!file.type.startsWith('image/'))return;
+  const b=$('photo');b.disabled=true;b.textContent='Lendo a foto…';
+  let worker;
+  try{
+    if(!window.Tesseract)await new Promise((ok,no)=>{
+      const sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      sc.onload=ok;sc.onerror=()=>{sc.remove();no()};document.head.append(sc);
+    });
+    worker=await Tesseract.createWorker('por');
+    const {data}=await worker.recognize(file);
+    const t=montar(data.lines);
+    if(!t)alert('Não encontrei texto na foto.');
+    else{$('list').value='';$('title').value='';shift=0;$('src').value=t;forget();draw()}
+  }catch(e){alert('Não consegui ler a foto. Na primeira vez é preciso internet.')}
+  finally{if(worker)await worker.terminate();b.disabled=false;b.textContent='📷 Ler cifra de uma foto';$('pic').value=''}
+}
+$('photo').onclick=()=>$('pic').click();
+$('pic').onchange=()=>lerFoto($('pic').files[0]);
+$('src').addEventListener('dragover',e=>e.preventDefault());
+$('src').addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){e.preventDefault();lerFoto(f)}});
 </script>
 </body>
 </html>
