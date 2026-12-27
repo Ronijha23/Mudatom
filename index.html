@@ -42,10 +42,28 @@ output{min-width:110px;text-align:center;font-weight:700}
 #dia h2{margin:8px;color:var(--ac)}
 #dia svg{display:block;margin:auto}
 #dia svg text{stroke:none;font-size:18px;text-anchor:middle}
+#join{background:#b85c00;color:#fff;border:0}
+#repeat{background:#8a6d00;color:#fff;border:0}
+#save{background:#178a4c;color:#fff;border:0}
+#del,#exit,#plsongs button{background:#b3362d;color:#fff;border:0}
+#rich{background:#b0306e;color:#fff;border:0}
+#inv{background:#3f57c6;color:#fff;border:0}
+#small,#big,#psmall,#pbig{background:#1668b8;color:#fff;border:0}
+#two,#ptwo{background:#0b7f6e;color:#fff;border:0}
+#find{background:#007d99;color:#fff;border:0}
+#plnew,#pladd{background:#178a4c;color:#fff;border:0}
+#plplay{background:#c4441c;color:#fff;border:0}
+label[for=files]{background:#7a5c2e;color:#fff;border:0}
+#bkcopy{background:#4b6584;color:#fff;border:0}
+#bkload{background:#8a4f9e;color:#fff;border:0}
+#prev,#next{background:#4b6584;color:#fff;border:0}
+nav #down{background:#b85c00}nav #up{background:#178a4c}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cols>div+div{border-left:1px solid var(--line);padding-left:8px}
 </style>
 </head>
 <body>
-<div id="bar"><b id="now"></b><button id="exit">Sair</button><button id="psmall">A−</button><button id="pbig">A+</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
+<div id="bar"><b id="now"></b><button id="exit">Sair</button><button id="psmall">A−</button><button id="pbig">A+</button><button id="ptwo">2 colunas</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
 <h1>MudaTom</h1>
 <div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" class="mini">Buscar</button></div>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
@@ -55,7 +73,7 @@ output{min-width:110px;text-align:center;font-weight:700}
 <div class="row"><button id="join">Juntar acordes</button><button id="repeat">Repetir acordes da 1ª parte</button></div>
 <div class="row"><button id="save">Salvar</button><button id="del" class="mini">Apagar</button></div>
 </details>
-<div class="row"><select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select><button id="small" class="mini">A−</button><button id="big" class="mini">A+</button></div>
+<div class="row"><select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select><button id="two" class="mini">2 colunas</button><button id="small" class="mini">A−</button><button id="big" class="mini">A+</button></div>
 <div class="row"><button id="rich">Sofisticar: desligado</button><button id="inv">Inversões: desligadas</button></div>
 <pre id="out"></pre>
 <details><summary>♬ Playlists</summary>
@@ -77,7 +95,7 @@ const $=id=>document.getElementById(id);
 const S='C C# D D# E F F# G G# A A# B'.split(' '),F='C Db D Eb E F Gb G Ab A Bb B'.split(' '),A='C C# D Eb E F F# G Ab A Bb B'.split(' ');
 const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const CH=/^[A-G][#b]?(?:maj|min|dim|aug|sus|add|\/[A-G][#b]?|[mM0-9()+\-º°ø#b,\/])*$/;
-let pfs=18,shift=0,fs=15,songs={};
+let two=false,pfs=18,shift=0,fs=15,songs={};
 try{songs=JSON.parse(localStorage.getItem('mudatom')||'{}')}catch(e){}
 function note(n){
   let i=(base[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+shift+24)%12;
@@ -139,10 +157,16 @@ function draw(){
     if(found.length&&t.every(x=>split(x)||/^([|\-–()%.]+|\(?\d+x\)?|\(?x\d+\)?|\[.*\]|[^\s]*:)$/i.test(x)))chords.push(...found.map(p=>p[1]));
   }
   const playing=document.body.classList.contains('play');
-  const size=playing?pfs:fs;
+  const size=two?Math.max(10,Math.round((playing?pfs:fs)*.75)):playing?pfs:fs;
   let text=$('src').value;
-  if(playing)text=wrap(text,Math.max(12,Math.floor((($('out').clientWidth||360)-26)/(size*.61))));
-  $('out').innerHTML=text.split('\n').map(line).join('\n');
+  const full=($('out').clientWidth||360)-(two?48:28);
+  if(playing||two)text=wrap(text,Math.max(12,Math.floor(full/(two?2:1)/(size*.61))));
+  const raw=text.split('\n'),html=raw.map(line);
+  if(two&&raw.length>3){
+    let m=Math.ceil(raw.length/2);
+    while(m<raw.length&&isCh(raw[m-1]))m++;
+    $('out').innerHTML='<div class="cols"><div>'+html.slice(0,m).join('\n')+'</div><div>'+html.slice(m).join('\n')+'</div></div>';
+  }else $('out').innerHTML=html.join('\n');
   $('out').style.setProperty('--fs',size+'px');
   const t=shift/2;
   $('tone').textContent=shift?(t>0?'+':'')+String(t).replace('.',',')+(Math.abs(t)>1?' tons':' tom'):'Original';
@@ -464,6 +488,12 @@ $('out').addEventListener('click',e=>{
 $('exit').addEventListener('click',()=>{
   if(document.body.classList.contains('solo')){document.body.classList.remove('solo');draw();scrollTo(0,y)}
 });
+function columns(){
+  two=!two;
+  $('two').textContent=$('ptwo').textContent=two?'1 coluna':'2 colunas';
+  draw();
+}
+$('two').onclick=$('ptwo').onclick=columns;
 </script>
 </body>
 </html>
