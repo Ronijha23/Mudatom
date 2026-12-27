@@ -11,8 +11,7 @@
 :root{color-scheme:dark;--bg:#0c1a1f;--card:#142a31;--ink:#eaf6f5;--line:#28474f;--ac:#4fd6c4;--ch:#ffb84d}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:760px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) 12px 110px}
-h1{font:italic 700 1.7rem Georgia,serif;margin:10px 0;color:var(--ac)}
-h1:before{content:"♫ ";color:var(--ch)}
+h1{font:italic 700 2.1rem Georgia,serif;margin:10px 0;color:var(--ac)}
 input,textarea,select,button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 input,textarea,select{width:100%;margin-bottom:8px;min-width:0;font-size:16px}
 textarea{height:150px;font:16px ui-monospace,monospace;white-space:pre;overflow:auto}
@@ -60,11 +59,22 @@ label[for=files]{background:#7a5c2e;color:#fff;border:0}
 nav #down{background:#b85c00}nav #up{background:#178a4c}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cols>div+div{border-left:1px solid var(--line);padding-left:8px}
+#vin{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;animation:sai .5s 4s forwards}
+#vin svg{max-width:520px;stroke:var(--ink);fill:var(--ink)}
+#vin text{font-size:52px;stroke:none}
+#vin .s{font:italic 14px Georgia,serif;text-anchor:middle;fill:var(--ink)}
+#vin .p{fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:traco .5s forwards}
+#vin g{fill:var(--ch);stroke:var(--ch);stroke-width:2;opacity:0;animation:nota .3s forwards}
+#vin b{font:italic 700 2.2rem Georgia,serif;color:var(--ac);opacity:0;animation:nota .6s 3s forwards}
+@keyframes traco{to{stroke-dashoffset:0}}
+@keyframes nota{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes sai{to{opacity:0;visibility:hidden}}
 </style>
 </head>
 <body>
+<div id="vin"><svg viewBox="0 0 320 120" width="100%"><path class="p" pathLength="1" d="M8 40H312M8 50H312M8 60H312M8 70H312M8 80H312"/><text x="10" y="80">𝄞</text><g style="animation-delay:0.5s"><ellipse cx="72" cy="55" rx="7" ry="5"/><circle cx="84" cy="55" r="2"/><path d="M66 55v32"/></g><g style="animation-delay:1.1s"><ellipse cx="114" cy="60" rx="7" ry="5"/><path d="M108 60v32"/></g><g style="animation-delay:1.35s"><ellipse cx="150" cy="55" rx="7" ry="5"/><path d="M144 55v32"/></g><g style="animation-delay:1.65s"><ellipse cx="194" cy="45" rx="7" ry="5"/><circle cx="206" cy="45" r="2"/><path d="M188 45v32"/></g><g style="animation-delay:2.3s"><ellipse cx="236" cy="50" rx="7" ry="5"/><path d="M230 50v32"/></g><g style="animation-delay:2.55s"><ellipse cx="274" cy="55" rx="7" ry="5" fill="none"/><path d="M268 55v32"/></g><path class="p" style="animation-delay:2.8s" pathLength="1" d="M306 40v40"/></svg><b>MudaTom</b></div>
 <div id="bar"><b id="now"></b><button id="exit">Sair</button><button id="psmall">A−</button><button id="pbig">A+</button><button id="ptwo">2 colunas</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
-<h1>MudaTom</h1>
+<h1 aria-label="MudaTom"><svg aria-hidden="true" viewBox="0 0 34 34" width="1em" height="1em" style="vertical-align:-.1em" fill="#ffb84d"><ellipse cx="7" cy="28" rx="6.5" ry="4.8"/><ellipse cx="26" cy="27" rx="6.5" ry="4.8"/><path d="M11 6L33 2V27H30.5V11L13.5 14V28H11Z"/><path d="M13.5 9.2L30.5 6.2V8L13.5 11Z" fill="var(--bg)"/></svg>udaTom</h1>
 <div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" class="mini">Buscar</button></div>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
 <details id="editor" open><summary>✎ Editar cifra</summary>
@@ -507,6 +517,8 @@ $('plshare').onclick=()=>{
   if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')copy()});
   else copy();
 };
+$('vin').onclick=()=>$('vin').remove();
+setTimeout(()=>$('vin')?.remove(),4600);
 </script>
 </body>
 </html>
