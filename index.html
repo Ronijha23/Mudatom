@@ -53,7 +53,10 @@ pre b{cursor:pointer}
 <body>
 <div id="bar"><button id="exit">Sair</button><b id="now"></b><button id="psmall">A−</button><button id="pbig">A+</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
 <h1>MudaTom</h1>
+<div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" style="flex:0 0 auto;background:#1d5fa8">Buscar</button></div>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
+<label for="files" style="display:block;background:#1b7f4b;color:#fff;font-weight:600;text-align:center;padding:10px;border-radius:6px;margin-bottom:8px">Importar arquivos de cifra (.txt)</label>
+<input id="files" type="file" accept=".txt,.cho,text/plain" multiple hidden>
 <input id="title" placeholder="Nome da música">
 <textarea id="src" placeholder="Cole aqui a cifra no tom original" spellcheck="false"></textarea>
 <div class="row"><button id="join">Juntar acordes soltos</button></div>
@@ -433,6 +436,29 @@ function voicing(rootPc,q,bassPc){
   return best;
 }
 $('inv').onclick=()=>{inv=!inv;$('inv').textContent='Inversões: '+(inv?'ligadas':'desligadas');draw()};
+function find(){
+  const t=$('q').value.trim();
+  if(!t)return $('q').focus();
+  if(navigator.onLine===false)return alert('A busca precisa de internet.');
+  window.open('https://www.google.com/search?q='+encodeURIComponent('cifra '+t),'_blank');
+}
+$('find').onclick=find;
+$('q').onkeydown=e=>{if(e.key==='Enter')find()};
+$('files').onchange=async()=>{
+  let n=0,last='';
+  for(const f of $('files').files){
+    let t=new TextDecoder().decode(await f.arrayBuffer());
+    if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(await f.arrayBuffer());
+    if(!t.trim()||t.startsWith('{\\rtf'))continue;
+    const base=f.name.replace(/\.[^.]+$/,'');
+    let k=base,v=2;while(has(k))k=base+' ('+v++ +')';
+    songs[k]={text:t.replace(/\r\n?/g,'\n').replace(/\t/g,'    '),shift:0};n++;last=k;
+  }
+  $('files').value='';
+  if(!n)return alert('Nenhum arquivo de texto simples foi encontrado.');
+  store();fill(last);$('list').onchange();forget();
+  alert(n+' música(s) importada(s).');
+};
 </script>
 </body>
 </html>
