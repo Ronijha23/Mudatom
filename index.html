@@ -37,6 +37,7 @@ h2{font-size:1.05rem;margin:18px 0 8px}
 <input id="title" placeholder="Nome da música">
 <textarea id="src" placeholder="Cole aqui a cifra no tom original" spellcheck="false"></textarea>
 <div class="row"><button id="join">Juntar acordes soltos</button></div>
+<div class="row"><button id="repeat">Repetir acordes da 1ª parte</button></div>
 <div class="row"><button id="save">Salvar música</button><button id="del">Apagar</button></div>
 <div class="row">
 <select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select>
@@ -141,7 +142,47 @@ function join(text){
   return out.join('\n');
 }
 $('join').onclick=()=>{$('src').value=join($('src').value);draw()};
-$('src').oninput=draw;$('acc').onchange=draw;
+const isCh=l=>{const t=l.trim().split(/\s+/);return !!t[0]&&t.every(x=>split(x))};
+const isLy=l=>!!l.trim()&&!isCh(l)&&!/(:|\])\s*$/.test(l);
+function place(model,ly){
+  const words=[...ly.matchAll(/\S+/g)].map(m=>m.index);
+  let out='';
+  for(const m of model.c.matchAll(/\S+/g)){
+    const t=Math.round(m.index*ly.length/Math.max(model.n,1)),min=out?out.length+1:0;
+    const w=words.filter(x=>x>=min).sort((a,b)=>Math.abs(a-t)-Math.abs(b-t))[0];
+    out=out.padEnd(w??min)+m[0];
+  }
+  return out;
+}
+function repeat(text){
+  const L=join(text).split('\n'),models=[];
+  let i=0;
+  for(;i<L.length;i++){
+    if(isCh(L[i])&&isLy(L[i+1]||'')){models.push({c:L[i],n:L[i+1].length});i++}
+    else if(models.length)break;
+  }
+  if(!models.length)return null;
+  const out=L.slice(0,i);
+  let k=0;
+  for(;i<L.length;i++){
+    if(!L[i].trim())k=0;
+    else if(isLy(L[i])&&!isCh(L[i-1]))out.push(place(models[k++%models.length],L[i]));
+    out.push(L[i]);
+  }
+  return out.join('\n');
+}
+let before=null;
+$('repeat').onclick=()=>{
+  if(before!==null){$('src').value=before;before=null;$('repeat').textContent='Repetir acordes da 1ª parte';draw();return}
+  const r=repeat($('src').value);
+  if(r===null)return alert('Não achei uma linha de acordes acima da letra.');
+  before=$('src').value;$('src').value=r;$('repeat').textContent='Desfazer repetição';draw();
+};
+const forget=()=>{before=null;$('repeat').textContent='Repetir acordes da 1ª parte'};
+$('list').addEventListener('change',forget);
+$('src').oninput=()=>{forget();draw()};
+$('src').addEventListener('paste',forget);
+$('acc').onchange=draw;
 fill();draw();
 let pl={},queue=[],pos=0;
 try{pl=JSON.parse(localStorage.getItem('mudatom-pl')||'{}')}catch(e){}
