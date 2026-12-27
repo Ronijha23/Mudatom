@@ -2,81 +2,74 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MudaTom</title>
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MudaTom">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#142b2e;--line:#c5d3d1;--ac:#0b6e75;--ch:#a3360f}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c1e;--card:#172a2d;--ink:#e6efed;--line:#34504f;--ac:#5cc8c4;--ch:#ffb26b}}
+:root{color-scheme:dark;--bg:#0c1a1f;--card:#142a31;--ink:#eaf6f5;--line:#28474f;--ac:#4fd6c4;--ch:#ffb84d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;padding:12px 12px 130px;max-width:760px;margin:auto}
-h1{font-size:1.3rem;margin:4px 0 12px}
-input,textarea,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
-input,textarea,select{width:100%;margin-bottom:8px}
-textarea{height:170px;font:14px ui-monospace,monospace;white-space:pre;overflow:auto}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+body{margin:0 auto;max-width:760px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) 12px 110px}
+h1{font:italic 700 1.7rem Georgia,serif;margin:10px 0;color:var(--ac)}
+h1:before{content:"♫ ";color:var(--ch)}
+input,textarea,select,button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+input,textarea,select{width:100%;margin-bottom:8px;min-width:0;font-size:16px}
+textarea{height:150px;font:16px ui-monospace,monospace;white-space:pre;overflow:auto}
+button,.btn{font-size:14px;font-weight:600;border-radius:999px}
+button:active{filter:brightness(1.4)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 .row>*{flex:1;margin:0}
-pre{font:var(--fs,15px)/1.45 ui-monospace,Menlo,monospace;overflow-x:auto;background:var(--card);padding:12px;border-radius:6px}
-pre b{color:var(--ch)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--ac);padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:center}
-nav button{font-size:1.5rem;min-width:58px}
-output{min-width:130px;text-align:center;font-weight:700;font-size:1.2rem}
-h2{font-size:1.05rem;margin:18px 0 8px}
-#bar{display:none;position:sticky;top:0;background:var(--bg);padding:8px 0;gap:8px;align-items:center}
-#bar b{flex:1;text-align:center}
-.play>*:not(#bar):not(#out):not(#dia):not(nav):not(script){display:none}
-.play #bar{display:flex;flex-wrap:wrap}
-#bar b{flex-basis:100%}
+.row>.mini{flex:0 0 auto}
+.main,#save,#find,#plplay{background:linear-gradient(135deg,#0b7f6e,#1668b8);border:0;color:#fff}
+#del,#exit,#plsongs button{color:#ff8a8a}
+details{border:1px solid var(--line);border-radius:14px;padding:0 10px;margin-bottom:10px}
+summary{padding:10px 0;font-weight:700;color:var(--ac)}
+pre{font:var(--fs,15px)/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;background:var(--card);padding:14px;border-radius:16px;border-left:4px solid var(--ac)}
+pre:empty{display:none}
+pre b{color:var(--ch);cursor:pointer}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--ac);border-radius:999px;padding:6px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0008}
+nav button{width:48px;height:48px;padding:0;font-size:1.5rem;background:linear-gradient(135deg,#0b7f6e,#1668b8);border:0;color:#fff}
+output{min-width:110px;text-align:center;font-weight:700}
+#bar{display:none;position:sticky;top:env(safe-area-inset-top);background:var(--bg);padding:8px 0;gap:6px;flex-wrap:wrap}
+#bar b{flex-basis:100%;text-align:center;color:var(--ac)}
 #bar button{flex:1}
-#psmall,#pbig{background:#1d5fa8}
-.play{padding-top:env(safe-area-inset-top)}
-button{border:0;font-weight:600;color:#fff;background:#475a70}
-button:active{filter:brightness(1.3)}
-#save,#plnew,#pladd{background:#1b7f4b}
-#del,#plsongs button,#exit{background:#b3362d}
-#join,#repeat{background:#6b46a8}
-#small,#big,#prev,#next{background:#1d5fa8}
-#inv{background:#8a2f6b}
-#rich{background:#8a2f6b}
-#plplay{background:#a34f00}
-nav #down{background:#a34f00}nav #up{background:#0b6e75}
-pre b{cursor:pointer}
-#dia{position:fixed;inset:0;z-index:5;background:var(--card);text-align:center;padding:40px 0;overflow:auto}
-#dia[hidden]{display:none!important}
-#dia h2{margin:8px}
+.play #bar{display:flex}
+.solo #prev,.solo #next,.solo #now{display:none}
+.play>*:not(#bar):not(#out):not(#dia):not(nav):not(script){display:none}
+#dia{position:fixed;inset:0;z-index:5;background:var(--bg);text-align:center;padding:40px 0;overflow:auto}
+#dia[hidden]{display:none}
+#dia h2{margin:8px;color:var(--ac)}
 #dia svg{display:block;margin:auto}
 #dia svg text{stroke:none;font-size:18px;text-anchor:middle}
 </style>
 </head>
 <body>
-<div id="bar"><button id="exit">Sair</button><b id="now"></b><button id="psmall">A−</button><button id="pbig">A+</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
+<div id="bar"><b id="now"></b><button id="exit">Sair</button><button id="psmall">A−</button><button id="pbig">A+</button><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
 <h1>MudaTom</h1>
-<div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" style="flex:0 0 auto;background:#1d5fa8">Buscar</button></div>
+<div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" class="mini">Buscar</button></div>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
-<label for="files" style="display:block;background:#1b7f4b;color:#fff;font-weight:600;text-align:center;padding:10px;border-radius:6px;margin-bottom:8px">Importar arquivos de cifra (.txt)</label>
-<input id="files" type="file" accept=".txt,.cho,text/plain" multiple hidden>
+<details id="editor" open><summary>✎ Editar cifra</summary>
 <input id="title" placeholder="Nome da música">
 <textarea id="src" placeholder="Cole aqui a cifra no tom original" spellcheck="false"></textarea>
-<div class="row"><button id="join">Juntar acordes soltos</button></div>
-<div class="row"><button id="repeat">Repetir acordes da 1ª parte</button></div>
-<div class="row"><button id="save">Salvar música</button><button id="del">Apagar</button></div>
-<div class="row">
-<select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select>
-<button id="small">A−</button><button id="big">A+</button>
-</div>
+<div class="row"><button id="join">Juntar acordes</button><button id="repeat">Repetir acordes da 1ª parte</button></div>
+<div class="row"><button id="save">Salvar</button><button id="del" class="mini">Apagar</button></div>
+</details>
+<div class="row"><select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select><button id="small" class="mini">A−</button><button id="big" class="mini">A+</button></div>
 <div class="row"><button id="rich">Sofisticar: desligado</button><button id="inv">Inversões: desligadas</button></div>
 <pre id="out"></pre>
-<h2>Playlists</h2>
-<div class="row"><input id="plname" placeholder="Nome da nova playlist"><button id="plnew">Criar</button></div>
+<details><summary>♬ Playlists</summary>
+<div class="row"><input id="plname" placeholder="Nome da nova playlist"><button id="plnew" class="mini">Criar</button></div>
 <div class="row"><select id="pls" aria-label="Playlists"></select></div>
-<div class="row"><button id="pladd">Adicionar música aberta</button><button id="plplay">Tocar playlist</button></div>
+<div class="row"><button id="pladd">Adicionar música</button><button id="plplay">▶ Tocar</button></div>
 <div id="plsongs"></div>
-<h2>Backup</h2>
-<div class="row"><button id="bkcopy">Copiar backup</button></div>
+</details>
+<details><summary>⇅ Importar e backup</summary>
+<div class="row"><label for="files" class="btn">Importar arquivos (.txt)</label><button id="bkcopy">Copiar backup</button></div>
+<input id="files" type="file" accept=".txt,.cho,text/plain" multiple hidden>
 <input id="bktext" placeholder="Cole aqui o backup para restaurar">
 <div class="row"><button id="bkload">Restaurar backup</button></div>
+</details>
 <div id="dia" hidden></div>
 <nav><button id="down" aria-label="Descer meio tom">−</button><output id="tone"></output><button id="up" aria-label="Subir meio tom">+</button></nav>
 <script>
@@ -176,7 +169,7 @@ $('del').onclick=()=>{
 };
 const step=d=>{
   shift=(shift+d)%12;draw();
-  if(document.body.classList.contains('play')){songs[queue[pos]].shift=shift;store();fit()}
+  if(document.body.classList.contains('play')&&queue.length){songs[queue[pos]].shift=shift;store();fit()}
 };
 $('up').onclick=()=>step(1);$('down').onclick=()=>step(-1);
 $('big').onclick=()=>{fs=Math.min(28,fs+2);draw()};
@@ -459,6 +452,18 @@ $('files').onchange=async()=>{
   store();fill(last);$('list').onchange();forget();
   alert(n+' música(s) importada(s).');
 };
+$('list').addEventListener('change',()=>{$('editor').open=!$('list').value});
+let y=0;
+$('out').addEventListener('click',e=>{
+  if(e.target.tagName==='B')return;
+  const c=document.body.classList;
+  if(c.contains('solo'))return $('exit').click();
+  if(c.contains('play')||!$('src').value.trim())return;
+  queue=[];y=scrollY;c.add('play','solo');draw();scrollTo(0,0);
+});
+$('exit').addEventListener('click',()=>{
+  if(document.body.classList.contains('solo')){document.body.classList.remove('solo');draw();scrollTo(0,y)}
+});
 </script>
 </body>
 </html>
