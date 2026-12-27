@@ -22,9 +22,16 @@ pre b{color:var(--ch)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--ac);padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:center}
 nav button{font-size:1.5rem;min-width:58px}
 output{min-width:130px;text-align:center;font-weight:700;font-size:1.2rem}
+h2{font-size:1.05rem;margin:18px 0 8px}
+#bar{display:none;position:sticky;top:0;background:var(--bg);padding:8px 0;gap:8px;align-items:center}
+#bar b{flex:1;text-align:center}
+.play>*:not(#bar):not(#out):not(nav):not(script){display:none}
+.play #bar{display:flex}
+.play{padding-top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
+<div id="bar"><button id="exit">Sair</button><b id="now"></b><button id="prev" aria-label="Música anterior">‹</button><button id="next" aria-label="Próxima música">›</button></div>
 <h1>MudaTom</h1>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
 <input id="title" placeholder="Nome da música">
@@ -36,6 +43,11 @@ output{min-width:130px;text-align:center;font-weight:700;font-size:1.2rem}
 <button id="small">A−</button><button id="big">A+</button>
 </div>
 <pre id="out"></pre>
+<h2>Playlists</h2>
+<div class="row"><input id="plname" placeholder="Nome da nova playlist"><button id="plnew">Criar</button></div>
+<div class="row"><select id="pls" aria-label="Playlists"></select></div>
+<div class="row"><button id="pladd">Adicionar música aberta</button><button id="plplay">Tocar playlist</button></div>
+<div id="plsongs"></div>
 <nav><button id="down" aria-label="Descer meio tom">−</button><output id="tone"></output><button id="up" aria-label="Subir meio tom">+</button></nav>
 <script>
 const $=id=>document.getElementById(id);
@@ -99,7 +111,10 @@ $('del').onclick=()=>{
   if(!armed){armed=true;$('del').textContent='Toque de novo para apagar';setTimeout(()=>{armed=false;$('del').textContent='Apagar'},2500);return}
   delete songs[$('list').value];store();fill();$('list').onchange();
 };
-const step=d=>{shift=(shift+d)%12;draw()};
+const step=d=>{
+  shift=(shift+d)%12;draw();
+  if(document.body.classList.contains('play')){songs[queue[pos]].shift=shift;store();fit()}
+};
 $('up').onclick=()=>step(1);$('down').onclick=()=>step(-1);
 $('big').onclick=()=>{fs=Math.min(28,fs+2);draw()};
 $('small').onclick=()=>{fs=Math.max(11,fs-2);draw()};
@@ -128,6 +143,57 @@ function join(text){
 $('join').onclick=()=>{$('src').value=join($('src').value);draw()};
 $('src').oninput=draw;$('acc').onchange=draw;
 fill();draw();
+let pl={},queue=[],pos=0;
+try{pl=JSON.parse(localStorage.getItem('mudatom-pl')||'{}')}catch(e){}
+const savePl=()=>{try{localStorage.setItem('mudatom-pl',JSON.stringify(pl))}catch(e){alert('Não foi possível salvar.')}};
+const has=k=>Object.hasOwn(songs,k);
+function drawPl(sel=$('pls').value){
+  const names=Object.keys(pl).sort();
+  $('pls').replaceChildren(...(names.length?names.map(n=>new Option(n,n)):[new Option('Nenhuma playlist','')]));
+  if(names.includes(sel))$('pls').value=sel;
+  const k=$('pls').value;
+  $('plsongs').replaceChildren(...(pl[k]||[]).filter(has).map((n,i)=>{
+    const r=document.createElement('div');r.className='row';
+    const a=document.createElement('span');a.textContent=(i+1)+'. '+n;
+    const x=document.createElement('button');x.textContent='Tirar';x.style.flex='0';
+    x.onclick=()=>{pl[k]=pl[k].filter(m=>m!==n);savePl();drawPl()};
+    r.append(a,x);return r;
+  }));
+}
+$('plnew').onclick=()=>{const n=$('plname').value.trim();if(!n)return;pl[n]=pl[n]||[];savePl();$('plname').value='';drawPl(n)};
+$('pls').onchange=()=>drawPl();
+$('pladd').onclick=()=>{
+  const k=$('pls').value,n=$('list').value;
+  if(!k)return alert('Crie uma playlist primeiro.');
+  if(!n)return alert('Salve ou abra uma música primeiro.');
+  if(!pl[k].includes(n))pl[k].push(n);
+  savePl();drawPl();
+};
+function fit(){
+  const n=Math.max(20,...$('src').value.split('\n').map(l=>l.trimEnd().length));
+  $('out').style.setProperty('--fs',Math.max(10,Math.min(20,($('out').clientWidth-24)/(n*.62)))+'px');
+}
+function show(i){
+  if(i<0||i>=queue.length)return;
+  pos=i;$('list').value=queue[i];$('list').onchange();
+  $('now').textContent=(i+1)+'/'+queue.length+' '+queue[i];
+  fit();scrollTo(0,0);
+}
+$('plplay').onclick=()=>{
+  queue=(pl[$('pls').value]||[]).filter(has);
+  if(!queue.length)return alert('Essa playlist está vazia.');
+  document.body.classList.add('play');show(0);
+};
+$('exit').onclick=()=>{document.body.classList.remove('play');draw()};
+$('prev').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1);
+let x0=null,y0=0;
+addEventListener('touchstart',e=>{x0=e.touches.length===1&&!e.target.closest('nav,#bar')?e.touches[0].clientX:null;if(x0!==null)y0=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(x0===null||!document.body.classList.contains('play'))return;
+  const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+  if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))show(pos+(dx<0?1:-1));
+},{passive:true});
+drawPl();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
