@@ -80,6 +80,7 @@ nav #down{background:#b85c00}nav #up{background:#178a4c}
 <div class="row"><input id="plname" placeholder="Nome da nova playlist"><button id="plnew" class="mini">Criar</button></div>
 <div class="row"><select id="pls" aria-label="Playlists"></select></div>
 <div class="row"><button id="pladd">Adicionar música</button><button id="plplay">▶ Tocar</button></div>
+<div class="row"><button id="plshare" style="background:#007d99;color:#fff;border:0">Compartilhar playlist</button></div>
 <div id="plsongs"></div>
 </details>
 <details><summary>⇅ Importar e backup</summary>
@@ -495,6 +496,17 @@ function columns(){
   draw();
 }
 $('two').onclick=$('ptwo').onclick=columns;
+$('plshare').onclick=()=>{
+  const k=$('pls').value,list=(pl[k]||[]).filter(has);
+  if(!list.length)return alert('Escolha uma playlist com músicas.');
+  const text=JSON.stringify({songs:Object.fromEntries(list.map(n=>[n,songs[n]])),pl:{[k]:list}});
+  const copy=()=>{
+    if(!navigator.clipboard)return alert('Não foi possível compartilhar neste navegador.');
+    navigator.clipboard.writeText(text).then(()=>alert('Playlist copiada. Cole no WhatsApp.'),()=>alert('Não foi possível copiar.'));
+  };
+  if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')copy()});
+  else copy();
+};
 </script>
 </body>
 </html>
