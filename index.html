@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MudaTom</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MudaTom">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#142b2e;--line:#c5d3d1;--ac:#0b6e75;--ch:#a3360f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c1e;--card:#172a2d;--ink:#e6efed;--line:#34504f;--ac:#5cc8c4;--ch:#ffb26b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;padding:12px 12px 130px;max-width:760px;margin:auto}
+h1{font-size:1.3rem;margin:4px 0 12px}
+input,textarea,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+input,textarea,select{width:100%;margin-bottom:8px}
+textarea{height:170px;font:14px ui-monospace,monospace;white-space:pre;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.row>*{flex:1;margin:0}
+pre{font:var(--fs,15px)/1.45 ui-monospace,Menlo,monospace;overflow-x:auto;background:var(--card);padding:12px;border-radius:6px}
+pre b{color:var(--ch)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--ac);padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:center}
+nav button{font-size:1.5rem;min-width:58px}
+output{min-width:130px;text-align:center;font-weight:700;font-size:1.2rem}
+</style>
+</head>
+<body>
+<h1>MudaTom</h1>
+<div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
+<input id="title" placeholder="Nome da música">
+<textarea id="src" placeholder="Cole aqui a cifra no tom original" spellcheck="false"></textarea>
+<div class="row"><button id="save">Salvar música</button><button id="del">Apagar</button></div>
+<div class="row">
+<select id="acc" aria-label="Acidentes"><option value="auto">Automático</option><option value="s">Sustenidos (#)</option><option value="f">Bemóis (b)</option></select>
+<button id="small">A−</button><button id="big">A+</button>
+</div>
+<pre id="out"></pre>
+<nav><button id="down" aria-label="Descer meio tom">−</button><output id="tone"></output><button id="up" aria-label="Subir meio tom">+</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const S='C C# D D# E F F# G G# A A# B'.split(' '),F='C Db D Eb E F Gb G Ab A Bb B'.split(' '),A='C C# D Eb E F F# G Ab A Bb B'.split(' ');
+const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const CH=/^[A-G][#b]?(?:maj|min|dim|aug|sus|add|\/[A-G][#b]?|[mM0-9()+\-º°ø#b,\/])*$/;
+let shift=0,fs=15,songs={};
+try{songs=JSON.parse(localStorage.getItem('mudatom')||'{}')}catch(e){}
+function note(n){
+  let i=(base[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+shift+24)%12;
+  return ({s:S,f:F,auto:A})[$('acc').value][i];
+}
+const trans=c=>shift===0?c:c.replace(/(^|\/)([A-G][#b]?)/g,(m,p,n)=>p+note(n));
+function split(t){
+  if(CH.test(t))return ['',t,''];
+  const m=t.match(/^([(\[|]*)(.*?)([)\]|.,;:]*)$/);
+  return CH.test(m[2])?[m[1],m[2],m[3]]:null;
+}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function line(l){
+  const toks=[...l.matchAll(/\S+/g)];
+  let chords=0;
+  const ok=toks.every(m=>{
+    if(split(m[0])){chords++;return true}
+    return /^([|\-–()%.]+|\(?\d+x\)?|\(?x\d+\)?|\[.*\]|[^\s]*:)$/i.test(m[0]);
+  });
+  if(!ok||!chords)return esc(l);
+  let html='',len=0;
+  for(const m of toks){
+    const p=split(m[0]);
+    const txt=p?p[0]+trans(p[1])+p[2]:m[0];
+    const pad=Math.max(m.index-len,len?1:0);
+    html+=' '.repeat(pad)+(p?esc(p[0])+'<b>'+esc(trans(p[1]))+'</b>'+esc(p[2]):esc(txt));
+    len+=pad+txt.length;
+  }
+  return html;
+}
+function draw(){
+  $('out').innerHTML=$('src').value.split('\n').map(line).join('\n');
+  $('out').style.setProperty('--fs',fs+'px');
+  const t=shift/2;
+  $('tone').textContent=shift?(t>0?'+':'')+String(t).replace('.',',')+(Math.abs(t)>1?' tons':' tom'):'Original';
+}
+function store(){try{localStorage.setItem('mudatom',JSON.stringify(songs))}catch(e){alert('Este navegador não permitiu salvar.')}}
+function fill(sel=''){
+  $('list').replaceChildren(new Option('Nova música',''),...Object.keys(songs).sort().map(k=>new Option(k,k)));
+  $('list').value=sel;
+}
+$('list').onchange=()=>{
+  const k=$('list').value,s=songs[k]||{text:'',shift:0};
+  $('title').value=k;$('src').value=s.text;shift=s.shift;draw();
+};
+$('save').onclick=()=>{
+  const k=$('title').value.trim()||'Sem nome';
+  songs[k]={text:$('src').value,shift};store();fill(k);
+  $('save').textContent='Salva';setTimeout(()=>$('save').textContent='Salvar música',1200);
+};
+let armed=false;
+$('del').onclick=()=>{
+  if(!$('list').value)return;
+  if(!armed){armed=true;$('del').textContent='Toque de novo para apagar';setTimeout(()=>{armed=false;$('del').textContent='Apagar'},2500);return}
+  delete songs[$('list').value];store();fill();$('list').onchange();
+};
+const step=d=>{shift=(shift+d)%12;draw()};
+$('up').onclick=()=>step(1);$('down').onclick=()=>step(-1);
+$('big').onclick=()=>{fs=Math.min(28,fs+2);draw()};
+$('small').onclick=()=>{fs=Math.max(11,fs-2);draw()};
+$('src').oninput=draw;$('acc').onchange=draw;
+fill();draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
