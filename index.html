@@ -72,6 +72,12 @@ nav #down{background:#b85c00}nav #up{background:#178a4c}
 :root.light{color-scheme:light;--bg:#f3f8f7;--card:#fff;--ink:#10262a;--line:#c5dbd8;--ac:#08766a;--ch:#b04a00}
 .velho .row>*+*{margin-left:6px}
 .velho nav>*+*,.velho #bar>button+button{margin-left:6px}
+#edbar{display:none}
+.editando #editor{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;margin:0;border:0;border-radius:0;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 8px) 12px 45vh}
+.editando #editor summary,.editando nav{display:none}
+.editando #edbar{display:flex}
+.editando #src{height:48vh}
+.editando{overflow:hidden}
 </style>
 </head>
 <body>
@@ -81,6 +87,7 @@ nav #down{background:#b85c00}nav #up{background:#178a4c}
 <div class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar cifra na internet"><button id="find" class="mini">Buscar</button></div>
 <div class="row"><select id="list" aria-label="Músicas salvas"></select></div>
 <details id="editor" open><summary>✎ Editar cifra</summary>
+<div class="row" id="edbar"><button id="edback">‹ Voltar</button><button id="edsave" class="main">Salvar</button></div>
 <input id="title" placeholder="Nome da música">
 <div class="row"><button id="photo" style="background:#007d99;color:#fff;border:0">📷 Ler cifra de uma foto</button></div>
 <input id="pic" type="file" accept="image/*" hidden>
@@ -585,6 +592,15 @@ function theme(light){
 }
 try{theme(localStorage.getItem('mudatom-theme')==='light')}catch(e){}
 $('theme').onclick=()=>theme(!document.documentElement.classList.contains('light'));
+function editar(on){
+  document.body.classList.toggle('editando',on);
+  if(on)return;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  draw();scrollTo(0,0);
+}
+$('src').addEventListener('focus',()=>editar(true));
+$('edback').onclick=()=>editar(false);
+$('edsave').onclick=()=>{$('save').click();$('editor').open=false;editar(false)};
 </script>
 </body>
 </html>
